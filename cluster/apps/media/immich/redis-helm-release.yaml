@@ -28,7 +28,7 @@ spec:
   values:
     image:
       repository: docker.io/valkey/valkey
-      tag: 9.0-alpine@sha256:1be494495248d53e3558b198a1c704e6b559d5e99fe4c926e14a8ad24d76c6fa
+      tag: 9.0-alpine@sha256:75c72b6efb7bce078ec1c79dd3b62c77ec0e31914db2ea44a87ea993967a3e88
 
     controller:
       type: deployment
