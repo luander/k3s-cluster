@@ -16,7 +16,7 @@ jobs:
         fetch-depth: 1
 
     - name: Setup Flux CLI
-      uses: fluxcd/flux2/action@main
+      uses: fluxcd/flux2/action@6aedc27d4ce7a3966234b8b9be194245ce41103f # main
 
     - name: Upgrade Flux
       id: upgrade
