@@ -31,7 +31,7 @@ spec:
       type: statefulset
     image:
       repository: ghcr.io/home-operations/lidarr
-      tag: 3.2.0.5144@sha256:d460ea8d1a02673c4d82b911acea01d5496ddf2ef28be57d30c60bf208ae6765
+      tag: 4.0.0.5292@sha256:84dfd8cd27ea4b0358be81f415893cd9da9728a4f416e08da93721f54240aafb
     env:
       TZ: Europe/Amsterdam
       LIDARR__INSTANCE_NAME: Lidarr
