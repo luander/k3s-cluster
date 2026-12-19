@@ -29,6 +29,7 @@ resources:
 - metrics-server-charts.yaml
 - longhorn-charts.yaml
 - nfs-subdir-external-provisioner-charts.yaml
+- open-webui-charts.yaml
 - node-feature-discovery-charts.yaml
 - prometheus-community-charts.yaml
 - rook-ceph-charts.yaml

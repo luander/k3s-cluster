@@ -1,0 +1,60 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: searxng
+  namespace: ai
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: app-template
+      version: 1.5.1
+      sourceRef:
+        kind: HelmRepository
+        name: bjw-s
+        namespace: flux-system
+  maxHistory: 3
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    image:
+      repository: searxng/searxng
+      tag: 2026.12.18-d370bd309
+    enableServiceLinks: false
+    env:
+      TZ: Europe/Amsterdam
+      SEARXNG_SECRET:
+        valueFrom:
+          secretKeyRef:
+            name: open-webui-secret
+            key: SEARXNG_SECRET
+    # Cluster-internal only: no HTTPRoute on purpose
+    service:
+      main:
+        ports:
+          http:
+            port: 8080
+    persistence:
+      config:
+        enabled: true
+        type: configMap
+        name: searxng-config
+        mountPath: /etc/searxng/settings.yml
+        subPath: settings.yml
+        readOnly: true
+    nodeSelector:
+      kubernetes.io/arch: amd64
+    resources:
+      requests:
+        cpu: 25m
+        memory: 256Mi
+      limits:
+        memory: 1Gi

@@ -10,4 +10,5 @@ resources:
 - media.yaml
 - nfs.yaml
 - home.yaml
+- ai.yaml
 - security.yaml
