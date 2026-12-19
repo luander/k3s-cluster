@@ -1,0 +1,158 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: open-webui
+  namespace: ai
+spec:
+  interval: 15m
+  chart:
+    spec:
+      # renovate: registryUrl=https://helm.openwebui.com
+      chart: open-webui
+      version: 19.3.0
+      sourceRef:
+        kind: HelmRepository
+        name: open-webui-charts
+        namespace: flux-system
+  maxHistory: 3
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    # Model server: Strata (qwen4-35b-a3b compact) on the desktop, outside the cluster
+    enableOpenaiApi: true
+    openaiBaseApiUrl: http://10.0.0.176:8080/v1
+    openaiApiKeyExistingSecret: open-webui-secret
+    openaiApiKeyExistingSecretKey: STRATA_API_KEY
+    ollama:
+      enabled: false
+    pipelines:
+      enabled: false
+    # One replica, so websockets need no redis
+    websocket:
+      enabled: true
+      manager: ""
+      redis:
+        enabled: false
+    tika:
+      enabled: true
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      resources:
+        requests:
+          cpu: 50m
+          memory: 512Mi
+        limits:
+          cpu: "2"
+          memory: 2000Mi
+    nodeSelector:
+      kubernetes.io/arch: amd64
+    persistence:
+      enabled: true
+      size: 10Gi
+      storageClass: longhorn
+      annotations:
+        # Keep users, chats and settings if the release is uninstalled
+        helm.sh/resource-policy: keep
+    resources:
+      requests:
+        cpu: 100m
+        memory: 1Gi
+      limits:
+        memory: 4Gi
+    startupProbe:
+      httpGet:
+        path: /health
+        port: http
+      periodSeconds: 10
+      failureThreshold: 60
+    readinessProbe:
+      httpGet:
+        path: /health
+        port: http
+      periodSeconds: 10
+    livenessProbe:
+      httpGet:
+        path: /health
+        port: http
+      periodSeconds: 30
+      timeoutSeconds: 5
+      failureThreshold: 5
+    extraEnvVars:
+      - name: TZ
+        value: "Europe/Amsterdam"
+      - name: ENABLE_PERSISTENT_CONFIG
+        value: "True"
+      - name: WEBUI_URL
+        value: "https://ai.${SECRET_CLUSTER_DOMAIN}"
+      - name: CORS_ALLOW_ORIGIN
+        value: "https://ai.${SECRET_CLUSTER_DOMAIN}"
+      - name: WEBUI_SESSION_COOKIE_SECURE
+        value: "True"
+      - name: WEBUI_SECRET_KEY
+        valueFrom:
+          secretKeyRef:
+            name: open-webui-secret
+            key: WEBUI_SECRET_KEY
+      # Invite only: the first admin comes from the secret and adds the others
+      - name: ENABLE_SIGNUP
+        value: "False"
+      - name: WEBUI_ADMIN_EMAIL
+        valueFrom:
+          secretKeyRef:
+            name: open-webui-secret
+            key: WEBUI_ADMIN_EMAIL
+      - name: WEBUI_ADMIN_PASSWORD
+        valueFrom:
+          secretKeyRef:
+            name: open-webui-secret
+            key: WEBUI_ADMIN_PASSWORD
+      # Without this only admins see the model
+      - name: BYPASS_MODEL_ACCESS_CONTROL
+        value: "True"
+      - name: DEFAULT_MODELS
+        value: "qwen4-35b-a3b-compact"
+      # Enabled features
+      - name: ENABLE_WEB_SEARCH
+        value: "True"
+      - name: WEB_SEARCH_ENGINE
+        value: "searxng"
+      - name: SEARXNG_QUERY_URL
+        value: "http://searxng:8080/search"
+      - name: ENABLE_CODE_INTERPRETER
+        value: "True"
+      - name: CODE_INTERPRETER_ENGINE
+        value: "pyodide"
+      - name: CODE_EXECUTION_ENGINE
+        value: "pyodide"
+      - name: ENABLE_MEMORIES
+        value: "True"
+      - name: ENABLE_API_KEYS
+        value: "True"
+      - name: USER_PERMISSIONS_FEATURES_API_KEYS
+        value: "True"
+      - name: ENABLE_NOTES
+        value: "True"
+      - name: ENABLE_CALENDAR
+        value: "True"
+      - name: ENABLE_AUTOMATIONS
+        value: "True"
+      # Disabled features
+      - name: ENABLE_CHANNELS
+        value: "False"
+      - name: USER_PERMISSIONS_CHAT_STT
+        value: "False"
+      - name: ENABLE_COMMUNITY_SHARING
+        value: "False"
+      # Strata serves one request at a time: skip the optional background prompts
+      - name: ENABLE_TAGS_GENERATION
+        value: "False"
+      - name: ENABLE_FOLLOW_UP_GENERATION
+        value: "False"

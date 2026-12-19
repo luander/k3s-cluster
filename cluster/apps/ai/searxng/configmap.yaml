@@ -1,0 +1,19 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: searxng-config
+  namespace: ai
+data:
+  # secret_key comes from the SEARXNG_SECRET environment variable
+  settings.yml: |
+    use_default_settings: true
+    server:
+      limiter: false
+      image_proxy: false
+    search:
+      safe_search: 1
+      # Open WebUI needs json
+      formats:
+        - html
+        - json
