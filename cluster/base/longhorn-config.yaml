@@ -1,0 +1,20 @@
+---
+# Longhorn custom resources. Their CRDs are installed by the Longhorn HelmRelease
+# in "core", so they can't live in "core": on a new cluster Flux would reject all
+# of it, including Longhorn itself. Here, only this Kustomization fails and
+# retries until Longhorn has installed its CRDs.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: longhorn-config
+  namespace: flux-system
+spec:
+  interval: 10m0s
+  retryInterval: 1m0s
+  dependsOn:
+  - name: core
+  path: ./cluster/config/longhorn
+  prune: true
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
