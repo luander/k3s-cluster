@@ -41,9 +41,9 @@ spec:
     resources:
       requests:
         cpu: 20m
-        memory: 64Mi
+        memory: 128Mi
       limits:
-        memory: 256Mi
+        memory: 512Mi
 
     # /var/log (pod logs and /var/log/journal) and /var/lib are mounted by the chart's defaults.
     extraVolumes:
@@ -60,12 +60,17 @@ spec:
       enabled: true
 
     customConfig:
-      data_dir: /vector-data-dir
+      data_dir: /vector-data-dir   # hostPath /var/lib/vector: checkpoints survive restarts
+      expire_metrics_secs: 300
       api:
         enabled: false
       sources:
+        # read_from/since_now only apply without a checkpoint, i.e. on the very first start:
+        # skip the backlog instead of loading every log file and the whole boot's journal at once.
+        # After that Vector resumes from its checkpoint, so nothing is lost across restarts.
         k8s:
           type: kubernetes_logs
+          read_from: end
         # Host logs from Ubuntu's systemd journal: kernel (OOM kills, i915, NIC, mmc errors),
         # k3s, containerd, sshd, systemd units. Shipped live, so the minutes before a node
         # hang are already stored off the node.
@@ -73,6 +78,7 @@ spec:
           type: journald
           journal_directory: /var/log/journal
           current_boot_only: true
+          since_now: true
         internal_metrics:
           type: internal_metrics
       transforms:

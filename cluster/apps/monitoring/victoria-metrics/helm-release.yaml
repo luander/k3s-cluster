@@ -41,9 +41,16 @@ spec:
       spec:
         retentionPeriod: 30d
         # local-path: metrics are disposable, no need for Longhorn replication.
-        # Pinned to the NUCs (Skylake, CPUID model 94) so it never lands on a 4 GB ZimaBoard.
-        nodeSelector:
-          feature.node.kubernetes.io/cpu-model.id: "94"
+        # NUCs only: Iris Pro 580 (193b). ZimaBoards have HD 500 (5a85).
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: gpu.intel.com/device-id.0300-193b.present
+                      operator: In
+                      values:
+                        - "true"
         storage:
           storageClassName: local-path
           accessModes: ["ReadWriteOnce"]
@@ -64,8 +71,15 @@ spec:
         retentionPeriod: 14d
         extraArgs:
           retention.maxDiskSpaceUsageBytes: 15GiB
-        nodeSelector:
-          feature.node.kubernetes.io/cpu-model.id: "94"
+        affinity:
+          nodeAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              nodeSelectorTerms:
+                - matchExpressions:
+                    - key: gpu.intel.com/device-id.0300-193b.present
+                      operator: In
+                      values:
+                        - "true"
         storage:
           storageClassName: local-path
           accessModes: ["ReadWriteOnce"]

@@ -82,7 +82,7 @@ spec:
         requiredDuringSchedulingIgnoredDuringExecution:
           nodeSelectorTerms:
             - matchExpressions:
-                - key: intel.feature.node.kubernetes.io/gpu
+                - key: gpu.intel.com/device-id.0300-193b.present
                   operator: In
                   values:
                     - "true"
