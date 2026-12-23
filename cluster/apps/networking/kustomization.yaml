@@ -4,5 +4,4 @@ kind: Kustomization
 resources:
 - envoy-gateway
 - wildcard-certificate
-- ddnsrs
 
