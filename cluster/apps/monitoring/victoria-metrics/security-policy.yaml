@@ -1,0 +1,32 @@
+---
+# These UIs have no authentication of their own (metrics, alerts and raw logs),
+# so only allow clients from the LAN, like the code-server route in home/.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: monitoring-lan-only
+  namespace: monitoring
+spec:
+  targetRefs:
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: prometheus
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: alert-manager
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: logs
+  - group: gateway.networking.k8s.io
+    kind: HTTPRoute
+    name: gatus
+  authorization:
+    defaultAction: Deny
+    rules:
+    - action: Allow
+      name: allow-internal
+      principal:
+        clientCIDRs:
+        - 10.0.0.0/8
+        - 172.16.0.0/12
+        - 192.168.0.0/16

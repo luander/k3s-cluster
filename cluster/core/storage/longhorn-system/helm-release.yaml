@@ -31,20 +31,20 @@ spec:
           tag: v1.11.0-hotfix-1
         instanceManager:
           tag: v1.11.0-hotfix-2
-    
+
     # Required to allow hotfix version tags
     upgradeVersionCheck: false
 
     defaultSettings:
       backupTarget: nfs://10.0.8.12:/mnt/backup
-      
+
       # STABILITY FIXES:
       # Automatically delete pods when a node goes down to trigger rescheduling
       nodeDownPodDeletionPolicy: delete-both-statefulset-and-deployment-pod
-      
+
       # Ensure pods are deleted if the volume is detached unexpectedly (e.g. CSI crash)
       autoDeletePodWhenVolumeDetachedUnexpectedly: true
-      
+
       # Allow the node to drain even if it contains the last replica (rely on backups/other nodes)
       # This prevents "stuck" nodes during maintenance/upgrades
       nodeDrainPolicy: always-allow-eviction
@@ -54,6 +54,12 @@ spec:
 
     persistence:
       defaultClassReplicaCount: 2
+
+    # Scraped by VictoriaMetrics (converted to a VMServiceScrape) for the
+    # LonghornVolumeDegraded / LonghornVolumeFaulted alerts.
+    metrics:
+      serviceMonitor:
+        enabled: true
 
     ingress:
       enabled: false

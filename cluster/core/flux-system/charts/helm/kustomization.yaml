@@ -34,6 +34,9 @@ resources:
 - prometheus-community-charts.yaml
 - rook-ceph-charts.yaml
 - stakater-charts.yaml
+- twin-charts.yaml
+- vector-charts.yaml
 - vernemq-charts.yaml
+- victoriametrics-charts.yaml
 - vmware-tanzu-charts.yaml
 - weaveworks-kured-charts.yaml

@@ -1,0 +1,125 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: vector
+  namespace: monitoring
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: vector
+      version: 0.64.0
+      sourceRef:
+        kind: HelmRepository
+        name: vector-charts
+        namespace: flux-system
+  dependsOn:
+    - name: victoria-metrics
+      namespace: monitoring
+  maxHistory: 3
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    role: Agent
+
+    image:
+      # The default distroless image has no `journalctl`, which the journald source needs.
+      base: debian
+
+    # Run on every node, including the tainted control-plane node.
+    tolerations:
+      - operator: Exists
+
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        memory: 256Mi
+
+    # /var/log (pod logs and /var/log/journal) and /var/lib are mounted by the chart's defaults.
+    extraVolumes:
+      - name: machine-id
+        hostPath:
+          path: /etc/machine-id
+          type: File
+    extraVolumeMounts:
+      - name: machine-id
+        mountPath: /etc/machine-id
+        readOnly: true
+
+    podMonitor:
+      enabled: true
+
+    customConfig:
+      data_dir: /vector-data-dir
+      api:
+        enabled: false
+      sources:
+        k8s:
+          type: kubernetes_logs
+        # Host logs from Ubuntu's systemd journal: kernel (OOM kills, i915, NIC, mmc errors),
+        # k3s, containerd, sshd, systemd units. Shipped live, so the minutes before a node
+        # hang are already stored off the node.
+        journal:
+          type: journald
+          journal_directory: /var/log/journal
+          current_boot_only: true
+        internal_metrics:
+          type: internal_metrics
+      transforms:
+        k8s_parsed:
+          type: remap
+          inputs: [k8s]
+          source: |
+            .node = .kubernetes.pod_node_name
+            .namespace = .kubernetes.pod_namespace
+            .pod = .kubernetes.pod_name
+            .container = .kubernetes.container_name
+            del(.kubernetes.pod_labels)
+            del(.kubernetes.pod_annotations)
+            del(.kubernetes.node_labels)
+            del(.kubernetes.namespace_labels)
+        journal_parsed:
+          type: remap
+          inputs: [journal]
+          source: |
+            .node = .host
+            .unit = ._SYSTEMD_UNIT || .SYSLOG_IDENTIFIER || ._TRANSPORT || "unknown"
+      sinks:
+        vlogs_k8s:
+          type: elasticsearch
+          inputs: [k8s_parsed]
+          endpoints: ["http://vlsingle-vm.monitoring.svc:9428/insert/elasticsearch/"]
+          api_version: v8
+          compression: gzip
+          healthcheck:
+            enabled: false
+          query:
+            _msg_field: message
+            _time_field: timestamp
+            _stream_fields: node,namespace,pod,container
+        vlogs_journal:
+          type: elasticsearch
+          inputs: [journal_parsed]
+          endpoints: ["http://vlsingle-vm.monitoring.svc:9428/insert/elasticsearch/"]
+          api_version: v8
+          compression: gzip
+          healthcheck:
+            enabled: false
+          query:
+            _msg_field: message
+            _time_field: timestamp
+            _stream_fields: node,unit
+        prom_exporter:   # port name "prom-exporter", which the PodMonitor scrapes
+          type: prometheus_exporter
+          inputs: [internal_metrics]
+          address: 0.0.0.0:9090
