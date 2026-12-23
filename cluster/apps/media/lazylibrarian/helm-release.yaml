@@ -45,9 +45,9 @@ spec:
     ingress:
       main:
         enabled: false
+    # The linuxserver image has no non-root mode (svc-lazylibrarian always calls
+    # s6-setuidgid abc), so s6 starts as root and drops to PUID/PGID 568 itself.
     podSecurityContext:
-      runAsUser: 568
-      runAsGroup: 568
       fsGroup: 568
       fsGroupChangePolicy: OnRootMismatch
       supplementalGroups: [568, 100]

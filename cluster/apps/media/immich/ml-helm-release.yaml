@@ -33,6 +33,10 @@ spec:
     env:
       TZ: Europe/Amsterdam
 
+    # The "immich" Service in this namespace makes Kubernetes inject IMMICH_PORT=tcp://<ip>:2283,
+    # which immich-ml reads as its own port setting and fails to parse.
+    enableServiceLinks: false
+
     controller:
       type: deployment
       replicas: 1
