@@ -1,0 +1,275 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: victoria-metrics
+  namespace: monitoring
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: victoria-metrics-k8s-stack
+      version: 0.101.0
+      sourceRef:
+        kind: HelmRepository
+        name: victoriametrics-charts
+        namespace: flux-system
+  maxHistory: 3
+  install:
+    createNamespace: true
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    crds: CreateReplace
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    # Stable, short resource names: vmsingle-vm, vlsingle-vm, vmalert-vm, vmalertmanager-vm, vmagent-vm
+    fullnameOverride: vm
+
+    victoria-metrics-operator:
+      operator:
+        # Keep scraping the existing ServiceMonitors/PodMonitors (Flux, Envoy, Grafana, Longhorn)
+        disable_prometheus_converter: false
+
+    # --- Metrics storage ---------------------------------------------------
+    vmsingle:
+      spec:
+        retentionPeriod: 30d
+        # local-path: metrics are disposable, no need for Longhorn replication.
+        # Pinned to the NUCs (Skylake, CPUID model 94) so it never lands on a 4 GB ZimaBoard.
+        nodeSelector:
+          feature.node.kubernetes.io/cpu-model.id: "94"
+        storage:
+          storageClassName: local-path
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 20Gi
+        resources:
+          requests:
+            cpu: 100m
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+
+    # --- Logs storage ------------------------------------------------------
+    vlsingle:
+      enabled: true
+      spec:
+        retentionPeriod: 14d
+        extraArgs:
+          retention.maxDiskSpaceUsageBytes: 15GiB
+        nodeSelector:
+          feature.node.kubernetes.io/cpu-model.id: "94"
+        storage:
+          storageClassName: local-path
+          accessModes: ["ReadWriteOnce"]
+          resources:
+            requests:
+              storage: 20Gi
+        resources:
+          requests:
+            cpu: 50m
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+
+    # --- Scraping ----------------------------------------------------------
+    vmagent:
+      spec:
+        scrapeInterval: 30s
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 512Mi
+
+    # --- Alerting ----------------------------------------------------------
+    vmalert:
+      spec:
+        evaluationInterval: 30s
+        resources:
+          requests:
+            cpu: 20m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+
+    alertmanager:
+      spec:
+        externalURL: "https://alert-manager.${SECRET_CLUSTER_DOMAIN}"
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+      config:
+        global:
+          slack_api_url: "${SECRET_SLACK_WEBHOOK_URL}"
+          resolve_timeout: 5m
+        route:
+          group_by: ['alertname', 'job']
+          group_wait: 1m
+          group_interval: 10m
+          repeat_interval: 12h
+          receiver: slack
+        receivers:
+        - name: slack
+          slack_configs:
+          - channel: '#kubernetes'
+            icon_url: https://avatars3.githubusercontent.com/u/3380462
+            username: 'Alertmanager'
+            send_resolved: true
+            title: |-
+              [{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ if ne .CommonAnnotations.summary ""}}{{ .CommonAnnotations.summary }}{{ else }}{{ .CommonLabels.alertname }}{{ end }}
+            text: >-
+              {{ range .Alerts -}}
+                *Alert:* {{ .Labels.alertname }}{{ if .Labels.severity }} - `{{ .Labels.severity }}`{{ end }}
+
+              {{ if ne .Annotations.description ""}}*Description:* {{ .Annotations.description }}{{ end }}
+
+              *Details:*
+                {{ range .Labels.SortedPairs }} • *{{ .Name }}:* `{{ .Value }}`
+                {{ end }}
+              {{ end }}
+
+    # Upstream rules: keep the *recording* rules (the default dashboards need them),
+    # drop every upstream *alerting* rule. Alerts come only from `extraRules` below.
+    defaultRules:
+      sources:
+        alertmanager: { enabled: false }
+        kube-state-metrics: { enabled: false }
+        vmhealth: { enabled: false }
+        vmagent: { enabled: false }
+        vmalert: { enabled: false }
+        vmsingle: { enabled: false }
+        vmoperator: { enabled: false }
+        victorialogs: { enabled: false }
+      groups:
+        general.rules: { enabled: false }
+        kubernetes-apps: { enabled: false }
+        kubernetes-resources: { enabled: false }
+        kubernetes-storage: { enabled: false }
+        kubernetes-system: { enabled: false }
+        kubernetes-system-kubelet: { enabled: false }
+        node-exporter: { enabled: false }
+        node-network: { enabled: false }
+
+    extraRules:
+      homelab:
+        groups:
+        - name: homelab.nodes
+          rules:
+          - alert: NodeNotReady
+            expr: kube_node_status_condition{condition="Ready",status="true"} == 0
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Node {{ $labels.node }} is not Ready"
+              description: "Node {{ $labels.node }} has reported NotReady for more than 5 minutes."
+          - alert: NodeLowMemory
+            expr: node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.10
+            for: 5m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Node {{ $labels.kubernetes_node }} is low on memory"
+              description: "Less than 10% memory available on {{ $labels.kubernetes_node }} for 5 minutes (see docs/node-hang-runbook.md)."
+          - alert: NodeFilesystemAlmostFull
+            expr: |
+              node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs"}
+                / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs|ramfs"} < 0.10
+            for: 15m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Filesystem {{ $labels.mountpoint }} on {{ $labels.kubernetes_node }} is over 90% full"
+              description: "{{ $labels.mountpoint }} on {{ $labels.kubernetes_node }} has less than 10% space left."
+        - name: homelab.workloads
+          rules:
+          - alert: PodCrashLooping
+            expr: max_over_time(kube_pod_container_status_waiting_reason{reason="CrashLoopBackOff"}[5m]) >= 1
+            for: 15m
+            labels:
+              severity: warning
+            annotations:
+              summary: "{{ $labels.namespace }}/{{ $labels.pod }} is crash looping"
+              description: "Container {{ $labels.container }} in {{ $labels.namespace }}/{{ $labels.pod }} has been in CrashLoopBackOff for 15 minutes."
+          - alert: PersistentVolumeAlmostFull
+            expr: kubelet_volume_stats_available_bytes / kubelet_volume_stats_capacity_bytes < 0.15
+            for: 15m
+            labels:
+              severity: warning
+            annotations:
+              summary: "PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} is over 85% full"
+              description: "PVC {{ $labels.namespace }}/{{ $labels.persistentvolumeclaim }} has less than 15% space left."
+        - name: homelab.storage
+          rules:
+          # longhorn_volume_robustness: 0 unknown, 1 healthy, 2 degraded, 3 faulted
+          - alert: LonghornVolumeDegraded
+            expr: longhorn_volume_robustness == 2
+            for: 10m
+            labels:
+              severity: warning
+            annotations:
+              summary: "Longhorn volume {{ $labels.volume }} is degraded"
+              description: "Longhorn volume {{ $labels.volume }} (PVC {{ $labels.pvc_namespace }}/{{ $labels.pvc }}) has fewer healthy replicas than configured."
+          - alert: LonghornVolumeFaulted
+            expr: longhorn_volume_robustness == 3
+            for: 2m
+            labels:
+              severity: critical
+            annotations:
+              summary: "Longhorn volume {{ $labels.volume }} is faulted"
+              description: "Longhorn volume {{ $labels.volume }} (PVC {{ $labels.pvc_namespace }}/{{ $labels.pvc }}) has no healthy replica."
+
+    # --- Grafana: the separate grafana HelmRelease is kept (Azure AD SSO) ---
+    grafana:
+      enabled: false
+      # Still create the datasource ConfigMap (VictoriaMetrics, VictoriaLogs, Alertmanager)
+      # for the external Grafana's sidecar.
+      forceDeployDatasource: true
+      vmScrape:
+        enabled: false
+    defaultDashboards:
+      enabled: true
+
+    # --- Exporters ---------------------------------------------------------
+    prometheus-node-exporter:
+      vmScrape:
+        spec:
+          jobLabel: jobLabel
+          selector:
+            matchLabels:
+              app.kubernetes.io/name: '{{ include "prometheus-node-exporter.name" (index .Subcharts "prometheus-node-exporter") }}'
+          endpoints:
+          - port: metrics
+            # Keep the `kubernetes_node` label the runbook queries use.
+            relabelConfigs:
+            - action: replace
+              source_labels: [__meta_kubernetes_pod_node_name]
+              target_label: kubernetes_node
+            metricRelabelConfigs:
+            - action: drop
+              source_labels: [mountpoint]
+              regex: "/var/lib/kubelet/pods.+"
+
+    # k3s embeds these components; there is nothing useful to scrape.
+    kubeApiServer:
+      enabled: false
+    kubeControllerManager:
+      enabled: false
+    kubeScheduler:
+      enabled: false
+    kubeEtcd:
+      enabled: false
+    kubeProxy:
+      enabled: false

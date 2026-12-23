@@ -1,0 +1,182 @@
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: gatus
+  namespace: monitoring
+spec:
+  interval: 15m
+  chart:
+    spec:
+      chart: gatus
+      version: 1.5.0
+      sourceRef:
+        kind: HelmRepository
+        name: twin-charts
+        namespace: flux-system
+  maxHistory: 3
+  install:
+    remediation:
+      retries: 3
+  upgrade:
+    cleanupOnFail: true
+    remediation:
+      retries: 3
+  uninstall:
+    keepHistory: false
+  values:
+    envFrom:
+      - secretRef:
+          name: gatus-slack
+    podSecurityContext:
+      fsGroup: 65534
+      # Unprivileged ICMP for the non-root Gatus user
+      sysctls:
+        - name: net.ipv4.ping_group_range
+          value: "0 2147483647"
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 128Mi
+    serviceMonitor:
+      enabled: true
+    config:
+      metrics: true
+      ui:
+        title: Homelab status
+      alerting:
+        slack:
+          # `$$` stops Flux substitution; Gatus expands the variable from the gatus-slack Secret.
+          webhook-url: "$${GATUS_SLACK_WEBHOOK_URL}"
+          default-alert:
+            failure-threshold: 3
+            success-threshold: 2
+            send-on-resolved: true
+      endpoints:
+        # --- Network (replaces blackbox-exporter) ---
+        - name: router
+          group: network
+          url: icmp://10.0.8.1
+          interval: 1m
+          conditions: ["[CONNECTED] == true"]
+          alerts: [{ type: slack }]
+        - name: nas
+          group: network
+          url: icmp://10.0.0.95
+          interval: 1m
+          conditions: ["[CONNECTED] == true"]
+          alerts: [{ type: slack }]
+        # --- Ingress path and wildcard certificate, end to end ---
+        - name: wildcard-certificate
+          group: network
+          url: "https://grafana.${SECRET_CLUSTER_DOMAIN}/api/health"
+          interval: 30m
+          conditions:
+            - "[CONNECTED] == true"
+            - "[CERTIFICATE_EXPIRATION] > 240h"
+          alerts: [{ type: slack, failure-threshold: 1 }]
+        # --- Apps, checked in-cluster against their Services ---
+        - name: open-webui
+          group: ai
+          url: "http://open-webui.ai.svc:80"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: home-assistant
+          group: home
+          url: "http://home-assistant.home.svc:8123"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: immich
+          group: media
+          url: "http://immich.media.svc:2283"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: lazylibrarian
+          group: media
+          url: "http://lazylibrarian.media.svc:5299"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: lidarr
+          group: media
+          url: "http://lidarr.media.svc:8686"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: plex
+          group: media
+          url: "http://plex.media.svc:32400/identity"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: prowlarr
+          group: media
+          url: "http://prowlarr.media.svc:9696"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: qbittorrent
+          group: media
+          url: "http://qbittorrent.media.svc:80"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: radarr
+          group: media
+          url: "http://radarr.media.svc:7878"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: sabnzbd
+          group: media
+          url: "http://sabnzbd.media.svc:8080"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: sonarr
+          group: media
+          url: "http://sonarr.media.svc:8989"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: grafana
+          group: monitoring
+          url: "http://grafana.monitoring.svc:80/api/health"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: victoria-metrics
+          group: monitoring
+          url: "http://vmsingle-vm.monitoring.svc:8428/health"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: victoria-logs
+          group: monitoring
+          url: "http://vlsingle-vm.monitoring.svc:9428/health"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: alertmanager
+          group: monitoring
+          url: "http://vmalertmanager-vm.monitoring.svc:9093/-/healthy"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: dozzle
+          group: monitoring
+          url: "http://dozzle.monitoring.svc:8080"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]
+        - name: longhorn
+          group: storage
+          url: "http://longhorn-frontend.longhorn-system.svc:80"
+          interval: 1m
+          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
+          alerts: [{ type: slack }]

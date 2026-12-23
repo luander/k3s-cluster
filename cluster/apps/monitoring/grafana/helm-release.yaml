@@ -44,62 +44,15 @@ spec:
       enabled: true
       storageClassName: longhorn
       size: 3Gi
-    datasources:
-      datasources.yaml:
-        apiVersion: 1
-        datasources:
-        - name: Prometheus
-          type: prometheus
-          url: http://prometheus-operated:9090
-          access: proxy
-          isDefault: true
-        - name: Loki
-          type: loki
-          url: http://loki-gateway.monitoring.svc.cluster.local
-          jsonData:
-            maxLines: 250
+    # Datasources (VictoriaMetrics, VictoriaLogs, Alertmanager) come from the
+    # victoria-metrics HelmRelease as a sidecar ConfigMap; Kubernetes dashboards from its sync job.
     dashboards:
       default:
-        prometheus-stats:
-          gnetId: 2
-          revision: 2
-          datasource: Prometheus
-        kubernetes-cluster:
-          gnetId: 6417
-          revision: 1
-          datasource: Prometheus
-        nginx-dashboard:
-          url: https://raw.githubusercontent.com/kubernetes/ingress-nginx/master/deploy/grafana/dashboards/nginx.json
-          datasource: Prometheus
-        # Ref: https://grafana.com/grafana/dashboards/11315
-        unifi-client-insights:
-          gnetId: 11315
-          revision: 8
-          datasource: Prometheus
-        # Ref: https://grafana.com/grafana/dashboards/11311
-        unifi-network-sites:
-          gnetId: 11311
-          revision: 4
-          datasource: Prometheus
-        # Ref: https://grafana.com/grafana/dashboards/11314
-        unifi-uap-insights:
-          gnetId: 11314
-          revision: 9
-          datasource: Prometheus
-        # Ref: https://grafana.com/grafana/dashboards/11312
-        unifi-usw-insights:
-          gnetId: 11312
-          revision: 8
-          datasource: Prometheus
         # Ref: https://grafana.com/grafana/dashboards/1860-node-exporter-full/
         node-exporter-full:
           gnetId: 1860
           revision: 30
-          datasource: Prometheus
-        pihole:
-          gnetId: 10176
-          revision: 2
-          datasource: Prometheus
+          datasource: VictoriaMetrics
     envFromSecret: grafana-auth
     sidecar:
       dashboards:
@@ -109,12 +62,8 @@ spec:
         enabled: true
         searchNamespace: ALL
     plugins:
-    - natel-discrete-panel
-    - pr0ps-trackmap-panel
-    - grafana-piechart-panel
-    - vonage-status-panel
-    - grafana-worldmap-panel
-    - grafana-clock-panel
+    - victoriametrics-metrics-datasource
+    - victoriametrics-logs-datasource
     serviceMonitor:
       enabled: true
     grafana.ini:
