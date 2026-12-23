@@ -126,6 +126,13 @@ spec:
         value: "searxng"
       - name: SEARXNG_QUERY_URL
         value: "http://searxng:8080/search"
+      # Tool calling: Native mode hands the model search_web and fetch_url,
+      # but only if its builtin_tools and web_search capabilities are on.
+      # Capabilities start empty for a model from an OpenAI connection.
+      - name: DEFAULT_MODEL_PARAMS
+        value: '{"function_calling": "native"}'
+      - name: DEFAULT_MODEL_METADATA
+        value: '{"capabilities": {"builtin_tools": true, "web_search": true, "citations": true}}'
       - name: ENABLE_CODE_INTERPRETER
         value: "True"
       - name: CODE_INTERPRETER_ENGINE
