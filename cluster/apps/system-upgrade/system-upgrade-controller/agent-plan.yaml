@@ -18,10 +18,10 @@ spec:
   serviceAccountName: system-upgrade
   prepare:
     # Defaults to the same "resolved" tag that is used for the `upgrade` container, NOT `latest`
-    image: rancher/k3s-upgrade
+    image: rancher/k3s-upgrade@sha256:f5d1e8a07c7e376a6f008674dea236a44a632bd45511264c0033ccd86121f2ef
     args: ["prepare", "k3s-server"]
   drain:
     force: true
     skipWaitForDeleteTimeout: 60 # 1.18+ (honor pod disruption budgets up to 60 seconds per pod then moves on)
   upgrade:
-    image: rancher/k3s-upgrade
+    image: rancher/k3s-upgrade@sha256:f5d1e8a07c7e376a6f008674dea236a44a632bd45511264c0033ccd86121f2ef

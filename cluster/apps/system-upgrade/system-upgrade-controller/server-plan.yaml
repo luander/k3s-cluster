@@ -23,4 +23,4 @@ spec:
       effect: "NoSchedule"
   cordon: true
   upgrade:
-    image: rancher/k3s-upgrade
+    image: rancher/k3s-upgrade@sha256:f5d1e8a07c7e376a6f008674dea236a44a632bd45511264c0033ccd86121f2ef
