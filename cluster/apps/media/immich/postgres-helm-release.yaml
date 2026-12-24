@@ -33,7 +33,7 @@ spec:
     image:
       # renovate: datasource=docker
       repository: ghcr.io/immich-app/postgres
-      tag: 17-vectorchord0.4.3
+      tag: 17-vectorchord0.4.3@sha256:79b95b795f0911e95ffa4d092a2162c4d81a984d5629bc8f786afe0bc0657671
     env:
       PGDATA: /var/lib/postgresql/data/pgdata
       POSTGRES_DB: immich

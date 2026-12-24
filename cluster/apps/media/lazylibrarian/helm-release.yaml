@@ -31,7 +31,7 @@ spec:
       type: statefulset
     image:
       repository: linuxserver/lazylibrarian
-      tag: version-652b2d0d
+      tag: version-652b2d0d@sha256:22d27012369d1633d88254794aff1bc27bb856ab8e8c9c35a7a934cb722d5197
     env:
       TZ: Europe/Amsterdam
       PUID: 568
