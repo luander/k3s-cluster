@@ -12,8 +12,8 @@ spec:
   interval: 30m
   url: oci://ghcr.io/prometheus-community/charts/prometheus-operator-crds
   ref:
-    tag: 23.0.0
-    digest: sha256:e9310f2e8724541ffe39bedb8e0f94f78871c741aea2a64ca82b19052cde6bd8
+    tag: 34.0.0
+    digest: sha256:1278dd0907f8826c2062e5d6bc081fd3b41bb6a10ec7e144aedf0dab010fb783
   layerSelector:
     mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
     operation: copy
