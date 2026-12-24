@@ -2,5 +2,5 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-- https://raw.githubusercontent.com/kubernetes-csi/external-snapshotter/c488f63961eee7c0f3ad820eb7e19066f357790e/client/config/crd/snapshot.storage.k8s.io_volumesnapshotcontents.yaml # v6.2.3
+- https://raw.githubusercontent.com/kubernetes-csi/external-snapshotter/9aea5b81a82aa262567bb4345c1caf2510d026dc/client/config/crd/snapshot.storage.k8s.io_volumesnapshotcontents.yaml # v8.7.1
 
