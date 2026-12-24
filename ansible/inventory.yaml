@@ -9,6 +9,7 @@ all:
     k3s_server:
       disable:
         - traefik
+        - gateway-api-crd
       # Stop k3s control plane having workloads scheduled on them
       node-taint:
         - "node-role.kubernetes.io/controlplane=true:NoSchedule"
