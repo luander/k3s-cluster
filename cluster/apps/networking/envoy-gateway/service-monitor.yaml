@@ -1,4 +1,6 @@
 ---
+# Envoy Gateway control plane. The gateway-helm Service is labelled control-plane=envoy-gateway
+# and exposes "metrics" on 19001.
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -7,20 +9,23 @@ metadata:
 spec:
   selector:
     matchLabels:
-      gateway.envoyproxy.io/own-control-plane: "true"
+      control-plane: envoy-gateway
   endpoints:
   - port: metrics
     interval: 30s
 ---
+# Envoy proxies (data plane). Their "metrics" port (19001) exists only on the pods: the proxy
+# Service publishes just the listener ports, so a ServiceMonitor finds no target.
 apiVersion: monitoring.coreos.com/v1
-kind: ServiceMonitor
+kind: PodMonitor
 metadata:
-  name: envoy-stats
+  name: envoy-proxy
   namespace: networking
 spec:
   selector:
     matchLabels:
-      gateway.networking.k8s.io/gateway-name: envoy-gateway
-  endpoints:
+      gateway.envoyproxy.io/owning-gateway-name: envoy-gateway
+  podMetricsEndpoints:
   - port: metrics
+    path: /stats/prometheus
     interval: 30s
