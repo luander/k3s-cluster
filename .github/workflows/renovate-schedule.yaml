@@ -25,10 +25,10 @@ on:
           - debug
           - info
         required: true
-      version:
-        description: Renovate Version
-        default: latest
-        required: true
+      image:
+        description: Renovate image override (empty = the pinned one below)
+        default: ""
+        required: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.event.number || github.ref }}
@@ -36,6 +36,13 @@ concurrency:
 
 permissions:
   contents: read
+
+env:
+  # Not RENOVATE_-prefixed: the action forwards those to Renovate as config.
+  # Renovate itself is pinned by tag and digest, and updated by Renovate with the same 7-day
+  # cooldown as everything else (Docker Hub publishes release timestamps; GHCR doesn't).
+  # renovate: datasource=docker depName=renovate/renovate
+  PINNED_RENOVATE_IMAGE: renovate/renovate:45.39.1@sha256:5e7453bef0817962fcd2043a2f7a898bd21c182974b1f079708df7b01ad69141
 
 jobs:
   renovate:
@@ -69,4 +76,4 @@ jobs:
           RENOVATE_PLATFORM_COMMIT: true
         with:
           token: ${{ steps.app-token.outputs.token }}
-          renovate-version: ${{ inputs.version || 'latest' }}
+          renovate-image: ${{ inputs.image || env.PINNED_RENOVATE_IMAGE }}

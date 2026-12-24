@@ -2,5 +2,4 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-# renovate: registryUrl=https://charts.external-secrets.io chart=external-secrets
-- https://raw.githubusercontent.com/external-secrets/external-secrets/v2.1.0/deploy/crds/bundle.yaml
+- https://raw.githubusercontent.com/external-secrets/external-secrets/0e7f4495a863cab6980c8dc0d5150d74c593716f/deploy/crds/bundle.yaml # v2.1.0
