@@ -16,10 +16,10 @@ spec:
       - {key: k3s-upgrade, operator: NotIn, values: ["disabled", "false"]}
       - {key: node-role.kubernetes.io/control-plane, operator: DoesNotExist}
   serviceAccountName: system-upgrade
-  prepare:
-    # Defaults to the same "resolved" tag that is used for the `upgrade` container, NOT `latest`
-    image: rancher/k3s-upgrade
-    args: ["prepare", "k3s-server"]
+  # No `prepare: [prepare, k3s-server]` step while the server runs a different version:
+  # it waits until the control-plane node is on exactly this Plan's version, so agents
+  # could never be upgraded. Put it back once both Plans name the same version again.
+  # Meanwhile, upgrade the server first and keep agents within 3 minor versions of it.
   drain:
     force: true
     skipWaitForDeleteTimeout: 60 # 1.18+ (honor pod disruption budgets up to 60 seconds per pod then moves on)
