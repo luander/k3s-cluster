@@ -41,9 +41,9 @@ spec:
     resources:
       requests:
         cpu: 20m
-        memory: 128Mi
+        memory: 256Mi
       limits:
-        memory: 512Mi
+        memory: 1Gi
 
     # /var/log (pod logs and /var/log/journal) and /var/lib are mounted by the chart's defaults.
     extraVolumes:
