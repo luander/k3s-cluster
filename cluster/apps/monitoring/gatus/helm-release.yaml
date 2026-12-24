@@ -168,12 +168,6 @@ spec:
           interval: 1m
           conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
           alerts: [{ type: slack }]
-        - name: dozzle
-          group: monitoring
-          url: "http://dozzle.monitoring.svc:8080"
-          interval: 1m
-          conditions: ["[CONNECTED] == true", "[STATUS] < 500"]
-          alerts: [{ type: slack }]
         - name: longhorn
           group: storage
           url: "http://longhorn-frontend.longhorn-system.svc:80"
