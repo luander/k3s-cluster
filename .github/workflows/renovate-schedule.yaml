@@ -42,7 +42,7 @@ env:
   # Renovate itself is pinned by tag and digest, and updated by Renovate with the same 7-day
   # cooldown as everything else (Docker Hub publishes release timestamps; GHCR doesn't).
   # renovate: datasource=docker depName=renovate/renovate
-  PINNED_RENOVATE_IMAGE: renovate/renovate:45.39.1@sha256:5e7453bef0817962fcd2043a2f7a898bd21c182974b1f079708df7b01ad69141
+  PINNED_RENOVATE_IMAGE: renovate/renovate:45.39.2@sha256:d3dacf3fea82ba643ade309b29016fc6afa153537339f44d39a9c718d22835a1
 
 jobs:
   renovate:
