@@ -74,6 +74,12 @@
       groupName: "container image digests",
     },
     {
+      description: "rancher/k3s-upgrade is deliberately untagged in the system-upgrade-controller Plans: the controller appends the Plan's version as the tag. Pinning a digest (of 'latest') overrides that version, so never pin or update it; the k3s version is tracked through the Plans' # renovate: annotations",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["rancher/k3s-upgrade"],
+      enabled: false,
+    },
+    {
       description: "GHCR and Quay publish no release timestamps; without this their updates would wait forever under the 7-day rule. Their updates are still digest-pinned and reviewed",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/**", "quay.io/**"],

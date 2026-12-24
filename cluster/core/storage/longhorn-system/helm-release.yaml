@@ -10,7 +10,8 @@ spec:
     spec:
       # renovate: registryUrl=https://charts.longhorn.io
       chart: longhorn
-      version: 1.13.1
+      # Longhorn only upgrades one minor version at a time: 1.11 -> 1.12 -> 1.13.
+      version: 1.12.2
       sourceRef:
         kind: HelmRepository
         name: longhorn-charts
@@ -20,21 +21,13 @@ spec:
     remediation:
       retries: 3
   upgrade:
+    # The pre-upgrade check job plus a rolling manager/instance-manager restart
+    # on every node takes longer than Flux's default 5m.
+    timeout: 20m
     remediation:
       retries: 3
       strategy: rollback
   values:
-    # Use hotfix images for v1.11.0 as recommended in release notes
-    image:
-      longhorn:
-        manager:
-          tag: v1.11.0-hotfix-1
-        instanceManager:
-          tag: v1.11.0-hotfix-2
-
-    # Required to allow hotfix version tags
-    upgradeVersionCheck: false
-
     defaultSettings:
       backupTarget: nfs://10.0.8.12:/mnt/backup
 
@@ -52,6 +45,11 @@ spec:
       # Enable automatic salvage to recover from unexpected shutdowns
       autoSalvage: true
 
+      # Upgrade each volume's engine to the new engine image after the manager
+      # is upgraded, one volume per node at a time. Without this every volume
+      # stays on the old engine, which blocks the next minor upgrade.
+      concurrentAutomaticEngineUpgradePerNodeLimit: 1
+
     persistence:
       defaultClassReplicaCount: 2
 
@@ -60,6 +58,17 @@ spec:
     metrics:
       serviceMonitor:
         enabled: true
+
+    networkPolicies:
+      # Since 1.12 Longhorn restricts traffic to its manager (k3s enforces
+      # NetworkPolicies); let only vmagent scrape the metrics on TCP/9500.
+      metricsScrapeSources:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: vmagent
 
     ingress:
       enabled: false
