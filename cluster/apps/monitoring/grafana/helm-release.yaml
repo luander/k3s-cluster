@@ -26,14 +26,16 @@ spec:
       dashboardproviders.yaml:
         apiVersion: 1
         providers:
-        - name: 'default'
+        # Renamed from 'default': its old JSON files (kube-prometheus era) are still on the PVC,
+        # and Grafana removes dashboards whose provider no longer exists.
+        - name: 'homelab'
           orgId: 1
-          folder: ''
+          folder: 'Homelab'
           type: file
           disableDeletion: false
           editable: true
           options:
-            path: /var/lib/grafana/dashboards/default
+            path: /var/lib/grafana/dashboards/homelab
     ingress:
       enabled: false
       path: /
@@ -45,14 +47,39 @@ spec:
       storageClassName: longhorn
       size: 3Gi
     # Datasources (VictoriaMetrics, VictoriaLogs, Alertmanager) come from the
-    # victoria-metrics HelmRelease as a sidecar ConfigMap; Kubernetes dashboards from its sync job.
+    # victoria-metrics HelmRelease as a sidecar ConfigMap. Its sync job also provides the
+    # Kubernetes, Node Exporter Full, VictoriaMetrics/VictoriaLogs and Alertmanager dashboards.
+    # The datasources below were provisioned by the old stack and stay in Grafana's DB until deleted.
+    datasources:
+      datasources.yaml:
+        apiVersion: 1
+        deleteDatasources:
+        - name: Prometheus
+          orgId: 1
+        - name: Loki
+          orgId: 1
+    # Dashboards for the apps that expose metrics. The ones with a "datasource" variable pick
+    # the default datasource (VictoriaMetrics) on their own.
     dashboards:
-      default:
-        # Ref: https://grafana.com/grafana/dashboards/1860-node-exporter-full/
-        node-exporter-full:
-          gnetId: 1860
-          revision: 30
-          datasource: VictoriaMetrics
+      homelab:
+        # Ref: https://grafana.com/grafana/dashboards/13032 (Longhorn example)
+        longhorn:
+          gnetId: 13032
+          revision: 6
+          datasource:
+          - name: DS_PROMETHEUS
+            value: VictoriaMetrics
+        gatus:
+          url: https://raw.githubusercontent.com/TwiN/gatus/v5.34.0/.examples/docker-compose-grafana-prometheus/grafana/provisioning/dashboards/gatus.json
+        flux-control-plane:
+          url: https://raw.githubusercontent.com/fluxcd/flux2-monitoring-example/main/monitoring/configs/dashboards/control-plane.json
+        # Pinned to the installed Envoy Gateway version (cluster/core/envoy-gateway).
+        envoy-gateway-global:
+          url: https://raw.githubusercontent.com/envoyproxy/gateway/v1.7.1/charts/gateway-addons-helm/dashboards/envoy-gateway-global.json
+        envoy-proxy-global:
+          url: https://raw.githubusercontent.com/envoyproxy/gateway/v1.7.1/charts/gateway-addons-helm/dashboards/envoy-proxy-global.json
+        envoy-clusters:
+          url: https://raw.githubusercontent.com/envoyproxy/gateway/v1.7.1/charts/gateway-addons-helm/dashboards/envoy-clusters.json
     envFromSecret: grafana-auth
     sidecar:
       dashboards:
