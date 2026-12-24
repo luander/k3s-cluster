@@ -6,6 +6,12 @@ on: # yamllint disable-line rule:truthy
   workflow_dispatch:
   schedule:
   - cron: '0 */12 * * *'
+  # Regenerate right after Renovate bumps the pinned Flux version below.
+  push:
+    branches:
+    - main
+    paths:
+    - .github/workflows/flux-schedule.yaml
 
 jobs:
   flux-upgrade:
@@ -16,7 +22,12 @@ jobs:
         fetch-depth: 1
 
     - name: Setup Flux CLI
-      uses: fluxcd/flux2/action@6aedc27d4ce7a3966234b8b9be194245ce41103f # main
+      uses: fluxcd/flux2/action@efb8df68d7ecc2ad693d86f8472d27f6b65236ac # v2.10.2
+      with:
+        # Pinned so Flux upgrades go through Renovate's 7-day cooldown instead of
+        # installing whatever was released minutes ago.
+        # renovate: datasource=github-releases depName=fluxcd/flux2
+        version: 2.10.2
 
     - name: Upgrade Flux
       id: upgrade
@@ -27,7 +38,7 @@ jobs:
           --network-policy=false \
           --components-extra=image-reflector-controller,image-automation-controller \
           --export > ./cluster/base/flux-system/gotk-components.yaml
-        echo "::set-output name=flux_version::$VERSION"
+        echo "flux_version=$VERSION" >> "$GITHUB_OUTPUT"
 
     - name: Create pull request for Flux upgrade
       uses: peter-evans/create-pull-request@c0f553fe549906ede9cf27b5156039d195d2ece0 # v8

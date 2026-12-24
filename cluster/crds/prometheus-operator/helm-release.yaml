@@ -1,0 +1,58 @@
+---
+# Prometheus Operator CRDs only. VictoriaMetrics converts ServiceMonitor,
+# PodMonitor, PrometheusRule, Probe and ScrapeConfig objects into its own
+# scrape/rule objects (disable_prometheus_converter: false), and several charts
+# (Flux, Envoy Gateway, cert-manager, Longhorn, Grafana, Gatus, Vector) create them.
+apiVersion: source.toolkit.fluxcd.io/v1
+kind: OCIRepository
+metadata:
+  name: prometheus-operator-crds
+  namespace: flux-system
+spec:
+  interval: 30m
+  url: oci://ghcr.io/prometheus-community/charts/prometheus-operator-crds
+  ref:
+    tag: 23.0.0
+    digest: sha256:e9310f2e8724541ffe39bedb8e0f94f78871c741aea2a64ca82b19052cde6bd8
+  layerSelector:
+    mediaType: application/vnd.cncf.helm.chart.content.v1.tar+gzip
+    operation: copy
+---
+apiVersion: helm.toolkit.fluxcd.io/v2
+kind: HelmRelease
+metadata:
+  name: prometheus-operator-crds
+  namespace: flux-system
+spec:
+  interval: 30m
+  chartRef:
+    kind: OCIRepository
+    name: prometheus-operator-crds
+  values:
+    crds:
+      annotations:
+        # Never delete the CRDs (and every ServiceMonitor/PodMonitor with them)
+        # if this release is uninstalled.
+        helm.sh/resource-policy: keep
+      # Only the kinds the VictoriaMetrics operator converts
+      servicemonitors:
+        enabled: true
+      podmonitors:
+        enabled: true
+      prometheusrules:
+        enabled: true
+      probes:
+        enabled: true
+      scrapeconfigs:
+        enabled: true
+      # Prometheus, Alertmanager and Thanos are not deployed
+      prometheuses:
+        enabled: false
+      prometheusagents:
+        enabled: false
+      alertmanagers:
+        enabled: false
+      alertmanagerconfigs:
+        enabled: false
+      thanosrulers:
+        enabled: false
