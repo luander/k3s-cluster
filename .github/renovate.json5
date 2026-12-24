@@ -43,7 +43,7 @@
       // Anything with a version Renovate has no manager for, annotated on the line above:
       //   # renovate: datasource=<datasource> depName=<name> [registryUrl=<url>]
       //   <line with the version, optionally followed by @sha256:<digest>>
-      // Used for k3s, CRD release assets and the Renovate and Flux CLI versions in the workflows.
+      // Used for k3s, CRD release assets and the Flux CLI version in the Flux workflow.
       customType: "regex",
       description: "Versions annotated with a # renovate: comment",
       managerFilePatterns: ["/\\.ya?ml(?:\\.j2)?$/"],
