@@ -4,11 +4,11 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
   # renovate: datasource=github-releases depName=rancher/system-upgrade-controller
-  - https://github.com/rancher/system-upgrade-controller/releases/download/v0.15.2/crd.yaml
-  - https://github.com/rancher/system-upgrade-controller?ref=b0ff1f4c330d5c3cea8fc7c48556db6db9d946d6 # v0.19.0
+  - https://github.com/rancher/system-upgrade-controller/releases/download/v0.21.1/crd.yaml
+  - https://github.com/rancher/system-upgrade-controller?ref=c7c1846a3ec70da3edc00c00038bba45ef083b03 # v0.21.1
 images:
   - name: rancher/system-upgrade-controller
-    newTag: v0.19.0
+    newTag: v0.21.1@sha256:14636476f2801b9b6556dd4942f3e2371e8ac9e2b33986d5a59b742bc35f5152
 patchesStrategicMerge:
   - |
     $patch: delete
