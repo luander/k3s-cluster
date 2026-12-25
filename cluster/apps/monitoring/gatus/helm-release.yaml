@@ -25,6 +25,8 @@ spec:
   uninstall:
     keepHistory: false
   values:
+    env:
+      GATUS_LOG_LEVEL: WARN
     envFrom:
       - secretRef:
           name: gatus-slack
