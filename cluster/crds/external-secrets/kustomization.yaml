@@ -2,4 +2,4 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-- https://raw.githubusercontent.com/external-secrets/external-secrets/b872cf4b508f98af6dd9f2ced39c183438ce8f0d/deploy/crds/bundle.yaml # v2.15.0
+- https://raw.githubusercontent.com/external-secrets/external-secrets/64eaa86d7dbd48942be347fc0f960e475b0c638b/deploy/crds/bundle.yaml # v3.0.0
