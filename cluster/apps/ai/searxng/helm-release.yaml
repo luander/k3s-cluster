@@ -27,7 +27,7 @@ spec:
   values:
     image:
       repository: searxng/searxng
-      tag: 2026.12.18-d370bd309
+      tag: 2026.12.18-d370bd309@sha256:bade17a7edf206091d44fa6230705e3710a99c72c8a050bfa6d9e9c3abbb14a5
     enableServiceLinks: false
     env:
       TZ: Europe/Amsterdam
